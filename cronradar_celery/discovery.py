@@ -65,6 +65,8 @@ def discover_and_sync_tasks(app: Celery) -> None:
                     'key': monitor_key,
                     'schedule': cron_expression,
                     'name': generate_readable_name(task_name),
+                    # Celery's crontab requires both day fields to match
+                    'dayMatching': 'both',
                 })
 
             except Exception as e:

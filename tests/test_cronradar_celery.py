@@ -257,12 +257,16 @@ class TestDiscoveryTimeZone:
         }
         return app
 
+    def test_every_synced_monitor_requires_both_day_fields(self):
+        monitors = self.discover(self.beat_app('UTC', day_of_month='1', day_of_week='1'))
+        assert [m['dayMatching'] for m in monitors] == ['both']
+
     def test_non_utc_app_warns_once_and_sends_local_expression(self, capsys):
         app = self.beat_app('America/New_York')
         monitors = self.discover(app)
         self.discover(app)
         err = capsys.readouterr().err
-        assert monitors == [{'key': 'tasks-report', 'schedule': '0 9 * * *', 'name': 'Report'}]
+        assert monitors == [{'key': 'tasks-report', 'schedule': '0 9 * * *', 'name': 'Report', 'dayMatching': 'both'}]
         assert err.count('crontab schedules in America/New_York') == 1
         assert "Skipping 'tasks.poll'" in err
         app.close()
