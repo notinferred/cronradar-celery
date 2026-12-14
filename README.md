@@ -148,6 +148,8 @@ The integration accepts these schedule types in `beat_schedule`. Celery itself d
 | `crontab(hour=8, minute=0, day_of_week='mon-fri')` | `0 8 * * 1-5` |
 | `crontab(minute='*/15', hour='9-17')` | `*/15 9-17 * * *` |
 
+Each synced monitor carries `dayMatching: "both"`, because Celery's `crontab` runs a task only on days that match both day-of-month and day-of-week, so CronRadar expects runs the same way.
+
 Interval schedules (`timedelta(...)`, a number of seconds, or `schedule(run_every=...)`) run relative to when Beat started, and `solar(...)` schedules follow the sun, so neither has a five-field cron form. The integration logs a warning to stderr and that task is not monitored; write it as `crontab(...)` to monitor it. Other tasks continue normally.
 
 Celery evaluates a crontab in `app.conf.timezone` (UTC by default), or in the zone a crontab's `nowfun` returns. The integration sends the expression unchanged and CronRadar evaluates it in the CronRadar application's time zone, so set that zone to match. When Celery's zone is not UTC, or a crontab has a custom `nowfun`, the integration logs a reminder to stderr.

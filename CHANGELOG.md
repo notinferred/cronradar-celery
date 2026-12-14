@@ -2,6 +2,11 @@
 
 All notable changes to `cronradar-celery` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Every synced monitor carries `dayMatching: "both"`, matching Celery's `crontab`, which runs a task only when day-of-month and day-of-week both match. It takes effect with a `cronradar` base SDK that forwards the field.
+
 ## [0.1.3] - 2026-11-17
 
 ### Fixed
