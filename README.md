@@ -1,6 +1,6 @@
 # CronRadar for Celery
 
-Auto-discovery for Celery periodic tasks. Add `setup_cronradar(app)` to your Celery app — every task with a Beat schedule is registered with CronRadar, watched for missed runs, and alerted on if it fails.
+Connect Celery Beat once to monitor tasks scheduled with `crontab(...)`. CronRadar records task starts, completions and failures. Beat intervals and solar schedules require manual reporting.
 
 Built on top of the [`cronradar`](https://pypi.org/project/cronradar) base SDK.
 
@@ -18,7 +18,7 @@ Python 3.8+ supported. Celery 5.2.2+.
 
 ## Setup
 
-The SDK reads its API key from the `CRONRADAR_API_KEY` environment variable.
+Set `CRONRADAR_API_KEY` in the environment for Beat and its workers. The base SDK sends requests to `https://cron.life` with a five-second timeout.
 
 ```bash
 export CRONRADAR_API_KEY=ck_app_xxxxxxxxxxxxxxxxxxxx
@@ -40,12 +40,20 @@ The API key is process-wide. Use separate worker processes for deployments that 
 
 ## Quickstart
 
-Call `setup_cronradar(app)` once on your Celery app:
+Add this after configuring `app.conf.beat_schedule`. Import the configured app in both the Beat and worker processes.
+
+```python
+from cronradar_celery import setup_cronradar
+
+setup_cronradar(app)
+```
+
+For a new project, this example defines one Beat entry and its task.
 
 ```python
 from celery import Celery
 from celery.schedules import crontab
-from cronradar_celery import setup_cronradar, skip_monitor
+from cronradar_celery import setup_cronradar
 
 app = Celery('myapp', broker='redis://localhost:6379/0')
 
@@ -57,12 +65,11 @@ app.conf.beat_schedule = {
     },
 }
 
-# Hook CronRadar in
-setup_cronradar(app)
-
-@app.task
+@app.task(name='tasks.send_daily_report')
 def send_daily_report():
-    generate_report()
+    return 'Report complete'
+
+setup_cronradar(app)
 ```
 
 That's it. On worker / Beat startup, the integration:
@@ -159,9 +166,6 @@ Celery evaluates a crontab in `app.conf.timezone` (UTC by default), or in the zo
 | Environment variable | Required | Default | Purpose |
 |---|---|---|---|
 | `CRONRADAR_API_KEY` | yes | — | API key from the CronRadar dashboard. Format `ck_app_xxxxx`. |
-| `CRONRADAR_BASE_URL` | no | `https://cron.life` | Override the ingestion endpoint. |
-| `CRONRADAR_TIMEOUT` | no | `5.0` | HTTP request timeout in seconds. |
-| `CRONRADAR_LOG_ERRORS` | no | `1` | Set to `0` to suppress stderr warnings on network failure. |
 
 ## Error handling
 
