@@ -456,9 +456,51 @@ def test_real_signals_survive_collection_and_repeated_setup(start, complete, fai
     task_success.send(sender=task, result='job-result')
     task_failure.send(sender=task, task_id='local-proof', exception=ValueError('Sample failure'))
 
-    start.assert_called_once_with('proof-periodic')
+    metadata = start.call_args.kwargs
+    assert len(metadata['run_id']) == 64
+    assert 'local-proof' not in metadata['run_id']
+    start.assert_called_once_with('proof-periodic', **metadata)
+    # A synthetic success signal outside a task has no active request ID.
     complete.assert_called_once_with('proof-periodic')
-    fail.assert_called_once_with('proof-periodic', 'Sample failure')
+    fail.assert_called_once_with('proof-periodic', 'Sample failure', **metadata)
+
+
+@patch('cronradar.fail_job')
+@patch('cronradar.complete_job')
+@patch('cronradar.start_job')
+def test_overlapping_tasks_keep_their_own_outcomes(start, complete, fail, celery_apps):
+    app = celery_apps('overlap')
+    setup_task_monitoring(app)
+
+    @app.task(name='proof.overlap', shared=False, lazy=False)
+    def work(outer):
+        if not outer:
+            raise ValueError('inner failed')
+        assert work.apply(args=(False,), task_id='nested', throw=False).failed()
+        return 73
+
+    assert work.apply(args=(True,), task_id='outer', throw=True).result == 73
+    outer, inner = [c.kwargs for c in start.call_args_list]
+    assert inner['run_id'] != outer['run_id']
+    assert outer['attempt'] == inner['attempt'] == 0
+    complete.assert_called_once_with('proof-overlap', **outer)
+    fail.assert_called_once_with('proof-overlap', 'inner failed', **inner)
+
+
+@patch('cronradar.complete_job')
+@patch('cronradar.start_job')
+def test_retry_keeps_the_run_id_across_workers(start, complete, celery_apps):
+    apps = [celery_apps('first-worker'), celery_apps('second-worker')]
+    for attempt, app in enumerate(apps):
+        setup_task_monitoring(app)
+        task = local_task(app, 'proof.retry')
+        task.apply(task_id='custom-' + 'x' * 300, retries=attempt, throw=True)
+    assert len(start.call_args_list) == len(complete.call_args_list) == 2
+    first, second = [c.kwargs for c in start.call_args_list]
+    assert first['attempt'] == 0
+    assert second == {**first, 'attempt': 1}
+    assert len(first['run_id']) == 64
+    assert start.call_args_list == complete.call_args_list
 
 
 @patch('cronradar.start_job')
@@ -530,7 +572,7 @@ def test_monitoring_signal_errors_preserve_actual_task_failure(start, fail, cele
     with pytest.raises(ValueError) as raised:
         result.get(propagate=True)
     assert raised.value is original
-    fail.assert_called_once_with('proof-failure', 'Original job failure')
+    fail.assert_called_once_with('proof-failure', 'Original job failure', **start.call_args.kwargs)
 
 
 class TestSkipMonitorIntegration:

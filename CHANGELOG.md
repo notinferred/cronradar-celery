@@ -2,6 +2,11 @@
 
 All notable changes to `cronradar-celery` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-16
+
+### Fixed
+- Overlapping executions of the same task now appear as separate runs. Retries keep the same run ID and include the attempt number, even on a different worker. The integration sends a digest of the task ID. Requires `cronradar` 0.1.4 or later.
+
 ## [0.1.4] - 2026-12-14
 
 ### Added

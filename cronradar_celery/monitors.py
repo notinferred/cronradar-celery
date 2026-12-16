@@ -3,6 +3,7 @@ Task monitoring via Celery signals.
 """
 
 import sys
+from hashlib import sha256
 from functools import wraps
 from typing import Any, Callable
 from celery import Celery
@@ -17,6 +18,21 @@ RECONCILE_TASK_NAME = "cronradar_celery.reconcile"
 def _belongs_to_app(task, app: Celery) -> bool:
     return (task is not None and getattr(task, 'app', None) is app
             and getattr(task, 'name', None) != RECONCILE_TASK_NAME)
+
+
+def _execution(task, task_id=None) -> dict:
+    # task_success only supplies a sender. Its active request has the same ID
+    # as task_prerun, including when a retry moves to a different worker.
+    request = getattr(task, 'request', None)
+    identifier = task_id or getattr(request, 'id', None)
+    if not isinstance(identifier, str) or not identifier:
+        return {}
+    # Custom task IDs can be long or include application data.
+    metadata = {'run_id': sha256(identifier.encode('utf-8')).hexdigest()}
+    retries = getattr(request, 'retries', None)
+    if type(retries) is int and retries >= 0:
+        metadata['attempt'] = retries
+    return metadata
 
 
 def skip_monitor_decorator(func: Callable) -> Callable:
@@ -77,7 +93,7 @@ def setup_task_monitoring(app: Celery) -> None:
                 return
 
             # Signal job start for lifecycle tracking
-            cronradar.start_job(monitor_key)
+            cronradar.start_job(monitor_key, **_execution(task_obj, task_id))
 
         except Exception as e:
             # Never break user's task execution
@@ -107,7 +123,7 @@ def setup_task_monitoring(app: Celery) -> None:
                 return
 
             # Signal job completion for lifecycle tracking
-            cronradar.complete_job(monitor_key)
+            cronradar.complete_job(monitor_key, **_execution(sender))
 
         except Exception as e:
             # Never break user's task execution
@@ -138,7 +154,7 @@ def setup_task_monitoring(app: Celery) -> None:
 
             # Signal job failure for immediate alert
             message = str(exception) if exception else "Task failed"
-            cronradar.fail_job(monitor_key, message)
+            cronradar.fail_job(monitor_key, message, **_execution(sender, task_id))
 
         except Exception as e:
             # Never break user's task execution

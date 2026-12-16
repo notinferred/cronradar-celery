@@ -79,6 +79,8 @@ That's it. On worker / Beat startup, the integration:
 - Translates `crontab(...)` schedules into standard 5-field POSIX cron
 - Connects to Celery's `task_prerun`, `task_success`, and `task_failure` signals to record `start` / `complete` / `fail` per execution
 
+From 0.1.5, overlapping tasks get separate rows in run history. Retries share a row and include their attempt number, even when the worker changes. CronRadar derives an opaque run ID from the Celery task ID automatically. If you set task IDs yourself, use a distinct ID for each new execution.
+
 ## Decorators
 
 ### Opt out per task
@@ -252,7 +254,7 @@ If upgrading from selective or `mode='all'` setup, remove the mode argument and 
 - **Agent-friendly index:** [docs.cronradar.com/llms.txt](https://docs.cronradar.com/llms.txt)
 - **OpenAPI spec:** [docs.cronradar.com/openapi.json](https://docs.cronradar.com/openapi.json)
 - **PyPI:** [pypi.org/project/cronradar-celery](https://pypi.org/project/cronradar-celery)
-- **GitHub:** [github.com/cronradar/cronradar-celery](https://github.com/cronradar/cronradar-celery)
+- [Celery source](https://github.com/notinferred/cronradar-celery)
 - **Base SDK:** [pypi.org/project/cronradar](https://pypi.org/project/cronradar)
 - **Support:** support@cronradar.com
 
