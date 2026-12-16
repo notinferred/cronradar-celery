@@ -5,18 +5,18 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="cronradar-celery",
-    version="0.1.4",
+    version="0.1.5",
     author="CronRadar",
     author_email="support@cronradar.com",
     description="Detect missed and failed Celery periodic tasks with Beat schedule discovery and execution lifecycle tracking.",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/cronradar/cronradar-celery",
+    url="https://github.com/notinferred/cronradar-celery",
     project_urls={
         "Documentation": "https://docs.cronradar.com/integrations/celery",
         "Product": "https://cronradar.com/celery",
-        "Source": "https://github.com/cronradar/cronradar-celery",
-        "Tracker": "https://github.com/cronradar/cronradar-celery/issues",
+        "Source": "https://github.com/notinferred/cronradar-celery",
+        "Tracker": "https://github.com/notinferred/cronradar-celery/issues",
     },
     packages=find_packages(),
     classifiers=[
@@ -34,7 +34,7 @@ setup(
     ],
     python_requires=">=3.8",
     install_requires=[
-        "cronradar>=0.1.3",
+        "cronradar>=0.1.4",
         "celery>=5.2.2",
     ],
     keywords="celery beat periodic-tasks monitoring missed-tasks failed-tasks auto-discovery cronradar",
